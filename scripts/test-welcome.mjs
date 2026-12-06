@@ -171,6 +171,49 @@ try {
     console.log(width + 'x' + height + ': modal centralizado, controles acessíveis, sem overflow; continuar fecha sem navegar.');
   }
 
+  for (const width of [375, 1440]) {
+    const page = await fresh({width});
+    const selector = '.welcome-actions a[href="/bassquiz/"]';
+    assert.deepEqual(await page.evaluate(`(() => {
+      const link = document.querySelector('${selector}');
+      return [link.getAttribute('href'), link.target, link.textContent.trim(),
+        link.nextElementSibling.classList.contains('welcome-continue')];
+    })()`), ['/bassquiz/', '', 'Jogar BassQuiz', true]);
+    await page.evaluate('window.__bassquizNavigationCheck = "original"');
+    const before = (await cmd('Target.getTargets')).targetInfos.filter(t => t.type === 'page').length;
+    // The local preview does not host BassQuiz. Fulfill only the test navigation;
+    // no route, game implementation or infrastructure is added to the project.
+    const requests = [];
+    const onRequest = ({data}) => {
+      const event = JSON.parse(data);
+      if (event.method !== 'Fetch.requestPaused' || event.params.request.url !== origin + 'bassquiz/') return;
+      requests.push(cmd('Fetch.fulfillRequest', {
+        requestId:event.params.requestId, responseCode:200,
+        responseHeaders:[{name:'Content-Type', value:'text/html; charset=utf-8'}],
+        body:Buffer.from('<!doctype html><title>Navigation test fixture</title><p>Navigation test only</p>').toString('base64'),
+      }, event.sessionId));
+    };
+    socket.addEventListener('message', onRequest);
+    try {
+      await page.call('Fetch.enable', {patterns:[{urlPattern:origin + 'bassquiz/', requestStage:'Request'}]});
+      await page.click(selector);
+      await until(() => page.evaluate('location.href === ' + JSON.stringify(origin + 'bassquiz/') + ' && document.readyState === "complete"').catch(() => false), 'navegação normal para BassQuiz');
+      await Promise.all(requests);
+      assert.equal(requests.length, 1, 'Uma navegação real para a rota oficial');
+      assert.equal(await page.evaluate('window.__bassquizNavigationCheck'), undefined, 'Novo documento na mesma aba');
+      assert.equal((await cmd('Target.getTargets')).targetInfos.filter(t => t.type === 'page').length, before, 'Sem nova aba');
+      assert.equal(await page.evaluate(`sessionStorage.getItem('${key}')`), '1');
+      await page.call('Fetch.disable');
+      await page.call('Page.navigate', {url:origin});
+      await page.loaded();
+      assert.equal(await page.isOpen(), false, 'Retornar do jogo preserva a sessão');
+    } finally {
+      socket.removeEventListener('message', onRequest);
+    }
+    await page.finish();
+    console.log(width + 'px: BassQuiz navega para /bassquiz/ na mesma aba; retorno não reabre o popup (destino simulado apenas no teste).');
+  }
+
   for (const action of ['youtube', 'backstage', 'continue', 'close', 'escape', 'backdrop']) {
     const page = await fresh();
     await page.evaluate('window.__welcomeNavigationCheck = "preserved"');

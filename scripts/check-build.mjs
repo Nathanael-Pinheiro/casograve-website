@@ -45,12 +45,14 @@ for (const page of all) {
   assert(!page.includes('{{'), 'Marcadores de build pendentes');
   const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
   assert.equal(new Set(ids).size, ids.length);
-  for (const [, link] of page.matchAll(/\s(?:href|src|srcset)="([^"]+)"/g)) {
+  for (const [, attribute, link] of page.matchAll(/\s(href|src|srcset)="([^"]+)"/g)) {
     if (link.startsWith('#')) {
       assert(ids.includes(link.slice(1)), 'Âncora sem destino: ' + link);
       continue;
     }
     if (link.startsWith('https://') || link.startsWith('mailto:')) continue;
+    // The existing Cloudflare route serves the official game outside this build.
+    if (attribute === 'href' && link === '/bassquiz/') continue;
     for (const candidate of link.split(/,\s+/)) {
       await checkLocalRef(candidate.split(' ')[0]);
     }
