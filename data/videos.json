@@ -2,6 +2,12 @@
   "channelId": "UChjDQpfacCuRNPFIJqy04sQ",
   "videos": [
     {
+      "id": "4aGDQe1MGsw",
+      "title": "75 Anos de Fender Precision Bass | A História de um Ícone",
+      "url": "https://www.youtube.com/watch?v=4aGDQe1MGsw",
+      "publishedAt": "2026-12-09T21:30:05+00:00"
+    },
+    {
       "id": "YqWwjg6gkjc",
       "title": "O Jazz Bass não foi ideia de Leo Fender? (A VERDADEIRA HISTÓRIA DO JAZZ BASS)",
       "url": "https://www.youtube.com/watch?v=YqWwjg6gkjc",
@@ -30,12 +36,6 @@
       "title": "Tagima TW-73 com Captadores Oripure: O TIMBRE ficou ASSUSTADOR (Teste de Som)",
       "url": "https://www.youtube.com/watch?v=Y3SUNPCySBE",
       "publishedAt": "2026-10-16T17:59:28+00:00"
-    },
-    {
-      "id": "0I5eVv5IgJA",
-      "title": "Instalei os captadores Oripure Alnico 5 no Tagima TW 73!",
-      "url": "https://www.youtube.com/watch?v=0I5eVv5IgJA",
-      "publishedAt": "2026-10-14T21:15:16+00:00"
     }
   ]
 }
