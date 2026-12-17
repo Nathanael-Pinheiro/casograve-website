@@ -51,8 +51,8 @@ for (const page of all) {
       continue;
     }
     if (link.startsWith('https://') || link.startsWith('mailto:')) continue;
-    // The existing Cloudflare route serves the official game outside this build.
-    if (attribute === 'href' && link === '/bassquiz/') continue;
+    // Existing Cloudflare routes serve the official games outside this build.
+    if (attribute === 'href' && ['/bassquiz/', '/noterush/'].includes(link)) continue;
     for (const candidate of link.split(/,\s+/)) {
       await checkLocalRef(candidate.split(' ')[0]);
     }

@@ -171,22 +171,26 @@ try {
     console.log(width + 'x' + height + ': modal centralizado, controles acessíveis, sem overflow; continuar fecha sem navegar.');
   }
 
-  for (const width of [375, 1440]) {
+  for (const game of [
+    {path:'/bassquiz/', label:'Jogar BassQuiz', next:'.welcome-actions a[href="/noterush/"]'},
+    {path:'/noterush/', label:'Jogar Note Rush', next:'.welcome-continue'},
+  ]) for (const width of [375, 1440]) {
     const page = await fresh({width});
-    const selector = '.welcome-actions a[href="/bassquiz/"]';
+    const selector = '.welcome-actions a[href="' + game.path + '"]';
+    assert.equal(await page.evaluate('document.querySelectorAll(".welcome-actions > a, .welcome-actions > button").length'), 5);
     assert.deepEqual(await page.evaluate(`(() => {
       const link = document.querySelector('${selector}');
       return [link.getAttribute('href'), link.target, link.textContent.trim(),
-        link.nextElementSibling.classList.contains('welcome-continue')];
-    })()`), ['/bassquiz/', '', 'Jogar BassQuiz', true]);
+        link.nextElementSibling.matches(${JSON.stringify(game.next)})];
+    })()`), [game.path, '', game.label, true]);
     await page.evaluate('window.__bassquizNavigationCheck = "original"');
     const before = (await cmd('Target.getTargets')).targetInfos.filter(t => t.type === 'page').length;
-    // The local preview does not host BassQuiz. Fulfill only the test navigation;
+    // The local preview does not host the games. Fulfill only the test navigation;
     // no route, game implementation or infrastructure is added to the project.
     const requests = [];
     const onRequest = ({data}) => {
       const event = JSON.parse(data);
-      if (event.method !== 'Fetch.requestPaused' || event.params.request.url !== origin + 'bassquiz/') return;
+      if (event.method !== 'Fetch.requestPaused' || event.params.request.url !== new URL(game.path, origin).href) return;
       requests.push(cmd('Fetch.fulfillRequest', {
         requestId:event.params.requestId, responseCode:200,
         responseHeaders:[{name:'Content-Type', value:'text/html; charset=utf-8'}],
@@ -195,9 +199,9 @@ try {
     };
     socket.addEventListener('message', onRequest);
     try {
-      await page.call('Fetch.enable', {patterns:[{urlPattern:origin + 'bassquiz/', requestStage:'Request'}]});
+      await page.call('Fetch.enable', {patterns:[{urlPattern:new URL(game.path, origin).href, requestStage:'Request'}]});
       await page.click(selector);
-      await until(() => page.evaluate('location.href === ' + JSON.stringify(origin + 'bassquiz/') + ' && document.readyState === "complete"').catch(() => false), 'navegação normal para BassQuiz');
+      await until(() => page.evaluate('location.href === ' + JSON.stringify(new URL(game.path, origin).href) + ' && document.readyState === "complete"').catch(() => false), 'navegação normal para ' + game.label);
       await Promise.all(requests);
       assert.equal(requests.length, 1, 'Uma navegação real para a rota oficial');
       assert.equal(await page.evaluate('window.__bassquizNavigationCheck'), undefined, 'Novo documento na mesma aba');
@@ -211,7 +215,7 @@ try {
       socket.removeEventListener('message', onRequest);
     }
     await page.finish();
-    console.log(width + 'px: BassQuiz navega para /bassquiz/ na mesma aba; retorno não reabre o popup (destino simulado apenas no teste).');
+    console.log(width + 'px: ' + game.label + ' navega para ' + game.path + ' na mesma aba; retorno não reabre o popup (destino simulado apenas no teste).');
   }
 
   for (const action of ['youtube', 'backstage', 'continue', 'close', 'escape', 'backdrop']) {
